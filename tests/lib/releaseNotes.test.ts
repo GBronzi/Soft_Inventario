@@ -3,6 +3,12 @@ import { describe, expect, it } from "vitest";
 import { getReleaseNotesForVersion, parseReleaseBody } from "@/lib/releaseNotes";
 
 describe("release notes", () => {
+  it("incluye los cambios de anulacion por robo y pagos en 1.4.0", () => {
+    const text = getReleaseNotesForVersion("v1.4.0").flatMap((section) => section.items).join(" ");
+    expect(text).toContain("Anular por robo");
+    expect(text).toContain("Go Cuotas");
+    expect(text).toContain("fondo sólido");
+  });
   it("parsea secciones markdown con bullets", () => {
     expect(parseReleaseBody("## Ventas\n- Nueva caja\n- Medios de pago\n\n## Parches\n- Respaldo automatico")).toEqual([
       { title: "Ventas", items: ["Nueva caja", "Medios de pago"] },

@@ -4,6 +4,32 @@ export interface ReleaseNoteSection {
 }
 
 const RELEASE_NOTES: Record<string, ReleaseNoteSection[]> = {
+  "1.4.0": [
+    {
+      title: "Anulaciones",
+      items: [
+        "Acciones rápidas agrupa Venta y Robo en un botón Anular con el mismo estilo Liquid Glass.",
+        "Anular por robo registra la pérdida al costo y excluye la venta, sin devolver unidades ni descontar stock dos veces.",
+        "La anulación y la pérdida se guardan juntas; los avisos repetidos de esa venta de Tiendanube no vuelven a descontar unidades.",
+        "El reembolso al cliente y la cancelación de la orden en Tiendanube se gestionan manualmente.",
+      ],
+    },
+    {
+      title: "Go Cuotas y reportes",
+      items: [
+        "Nueva venta permite seleccionar Go Cuotas desde Otro.",
+        "Go Cuotas tiene subtotal propio, separado de Otros, en el resumen diario, registro mensual y exportación.",
+        "Reportes incluye al final ventas por tipo de pago con unidades e importes del mes seleccionado.",
+        "Las ventas importadas de Tiendanube se identifican como Tiendanube, sin atribuir un medio de cobro no registrado.",
+      ],
+    },
+    {
+      title: "Notas de actualización",
+      items: [
+        "La ventana de actualización y sus notas usan fondo sólido y texto con mayor contraste en los temas claro, noche y gris.",
+      ],
+    },
+  ],
   "1.3.1": [
     {
       title: "Gastos",

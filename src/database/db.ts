@@ -2,6 +2,7 @@ import Database from "@tauri-apps/plugin-sql";
 import { appDataDir, join } from "@tauri-apps/api/path";
 
 import schemaSql from "@/database/schema.sql?raw";
+import { ROBO_SCHEMA } from "@/database/robo";
 
 const DATABASE_URL = "sqlite:inventario_v4.db";
 const SCHEMA_VERSION = 9;
@@ -242,6 +243,7 @@ async function initializeSchema(db: Database) {
   // migraciones de columnas o normalizaciones de datos.
   await executeStatements(db, getSchemaStatements());
   await addMissingColumns(db);
+  await executeStatements(db, ROBO_SCHEMA);
   await db.execute("CREATE INDEX IF NOT EXISTS idx_movimientos_anulado ON movimientos_stock (anulado_en)");
   await db.execute("CREATE INDEX IF NOT EXISTS idx_venta_detalle_anulada ON venta_detalle (anulada_en)");
   await db.execute(

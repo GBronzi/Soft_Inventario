@@ -29,6 +29,7 @@ export function Ventas() {
   const [results, setResults] = useState<CatalogoItem[]>([]);
   const [cart, setCart] = useState<LineaVenta[]>([]);
   const [medioPago, setMedioPago] = useState<MedioPago>("EFECTIVO");
+  const [showOtrosPagos, setShowOtrosPagos] = useState(false);
   const [nota, setNota] = useState("");
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<{ tone: "success" | "error" | "info"; message: string } | null>(null);
@@ -90,6 +91,7 @@ export function Ventas() {
       setCart([]);
       setNota("");
       setMedioPago("EFECTIVO");
+      setShowOtrosPagos(false);
       setStatus({
         tone: syncErrors.length ? "info" : "success",
         message: syncErrors.length
@@ -145,7 +147,8 @@ export function Ventas() {
         <Card className="h-fit xl:sticky xl:top-6">
           <CardHeader><CardTitle className="text-base">Cobro y confirmación</CardTitle><CardDescription>La venta descontará el stock de todos los productos.</CardDescription></CardHeader>
           <CardContent className="space-y-5">
-            <div className="grid grid-cols-2 gap-2">{PAYMENT_OPTIONS.map((option) => { const Icon = option.icon; return <button key={option.value} type="button" onPointerMove={updateLiquidGlassPointer} onClick={() => setMedioPago(option.value)} className={`liquid-choice flex h-16 flex-col items-center justify-center gap-1 rounded-md border text-xs font-bold ${medioPago === option.value ? "border-primary text-primary ring-1 ring-primary/20" : "text-muted-foreground"}`}><Icon className="size-4" />{option.label}</button>; })}</div>
+            <div className="grid grid-cols-2 gap-2">{PAYMENT_OPTIONS.map((option) => { const Icon = option.icon; return <button key={option.value} type="button" onPointerMove={updateLiquidGlassPointer} onClick={() => { setShowOtrosPagos(option.value === "OTRO"); setMedioPago(option.value); }} className={`liquid-choice flex h-16 flex-col items-center justify-center gap-1 rounded-md border text-xs font-bold ${medioPago === option.value || (option.value === "OTRO" && medioPago === "GO_CUOTAS") ? "border-primary text-primary ring-1 ring-primary/20" : "text-muted-foreground"}`}><Icon className="size-4" />{option.label}</button>; })}</div>
+            {showOtrosPagos && <label className="block space-y-2 text-sm font-semibold">Otros medios<select aria-label="Otros medios de pago" className="liquid-select w-full rounded-md border bg-background p-2 text-foreground" value={medioPago} onChange={(event) => setMedioPago(event.target.value as MedioPago)}><option value="OTRO">Otro</option><option value="GO_CUOTAS">Go Cuotas</option></select></label>}
             <div><label className="mb-1 block text-xs font-bold text-muted-foreground">Nota opcional</label><Input value={nota} onChange={(event) => setNota(event.target.value)} placeholder="Cliente o referencia" /></div>
             <div className="space-y-2 border-y py-4"><div className="flex justify-between text-sm"><span className="text-muted-foreground">Unidades</span><strong>{unidades}</strong></div><div className="flex items-end justify-between"><span className="font-bold">Total</span><strong className="text-2xl">${total.toLocaleString("es-AR")}</strong></div></div>
             <Button type="button" className="h-12 w-full" disabled={!cart.length || saving} onClick={() => void confirmSale()}><ShoppingCart className="mr-2 size-4" />{saving ? "Registrando venta..." : "Confirmar venta"}</Button>

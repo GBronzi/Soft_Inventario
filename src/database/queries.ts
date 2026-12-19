@@ -675,7 +675,8 @@ export async function getResumenMensualMovimientos(mes: string): Promise<Resumen
       COALESCE(SUM(CASE WHEN concepto IN ('CORRECCION_STOCK', 'SINCRONIZACION_TN') AND cantidad > 0 THEN cantidad ELSE 0 END), 0) AS ajustesPositivos,
       COALESCE(SUM(CASE WHEN concepto IN ('CORRECCION_STOCK', 'SINCRONIZACION_TN') AND cantidad < 0 THEN ABS(cantidad) ELSE 0 END), 0) AS ajustesNegativos
      FROM movimientos_stock
-     WHERE ${sqliteLocalMonthExpression("fecha_movimiento")} = $1`,
+     WHERE ${sqliteLocalMonthExpression("fecha_movimiento")} = $1
+       AND NOT EXISTS (SELECT 1 FROM anulaciones_robo r WHERE r.movimiento_id = movimientos_stock.id)`,
     [mes],
   );
   const row = rows[0];
@@ -1452,7 +1453,9 @@ export async function aplicarStockDesdeTiendanube(payload: {
             OR operacion_id LIKE '%, ' || $2
             OR operacion_id LIKE '%, ' || $2 || ',%'
           )
-          AND anulado_en IS NULL`,
+          AND (anulado_en IS NULL OR EXISTS (
+            SELECT 1 FROM anulaciones_robo r WHERE r.movimiento_id = movimientos_stock.id
+          ))`,
       [payload.inventarioId, referencia],
     );
 
@@ -1528,7 +1531,9 @@ export async function hasActiveMovimientoStockOperacion(payload: {
           OR operacion_id LIKE '%, ' || $4
           OR operacion_id LIKE '%, ' || $4 || ',%'
         )
-        AND anulado_en IS NULL`,
+        AND (anulado_en IS NULL OR EXISTS (
+          SELECT 1 FROM anulaciones_robo r WHERE r.movimiento_id = movimientos_stock.id
+        ))`,
     [payload.inventarioId, payload.tipoMovimiento, payload.concepto, operacionId],
   );
 

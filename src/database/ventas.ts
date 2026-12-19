@@ -24,7 +24,7 @@ function isNationalBrand(value: string | null | undefined) {
 
 export async function registrarVenta(payload: VentaDraft): Promise<VentaRegistrada> {
   const db = await getDatabase();
-  const mediosValidos = new Set(["EFECTIVO", "TRANSFERENCIA", "TARJETA", "OTRO"]);
+  const mediosValidos = new Set(["EFECTIVO", "TRANSFERENCIA", "TARJETA", "OTRO", "GO_CUOTAS"]);
   if (!mediosValidos.has(payload.medioPago)) throw new Error("El medio de pago no es valido.");
   if (!payload.items.length) throw new Error("Agrega al menos un producto a la venta.");
 
@@ -159,6 +159,7 @@ export async function getResumenVentasDia(fecha?: string): Promise<ResumenVentas
     efectivo: normalized.filter((item) => item.medioPago === "EFECTIVO").reduce((sum, item) => sum + item.subtotal, 0),
     transferencia: normalized.filter((item) => item.medioPago === "TRANSFERENCIA").reduce((sum, item) => sum + item.subtotal, 0),
     tarjeta: normalized.filter((item) => item.medioPago === "TARJETA").reduce((sum, item) => sum + item.subtotal, 0),
+    goCuotas: normalized.filter((item) => item.medioPago === "GO_CUOTAS").reduce((sum, item) => sum + item.subtotal, 0),
     otro: normalized.filter((item) => item.medioPago === "OTRO").reduce((sum, item) => sum + item.subtotal, 0),
     tiendanube: normalized.filter((item) => item.medioPago === "TIENDANUBE").reduce((sum, item) => sum + item.subtotal, 0),
     movimientos: normalized.filter((item) => item.medioPago === "MOVIMIENTO").reduce((sum, item) => sum + item.subtotal, 0),
@@ -396,6 +397,35 @@ export async function getVentasAnulablesMensual(mes: string): Promise<VentaAnula
 function buildAnulacionMotivo(numero: string, motivo?: string) {
   const detalle = optionalText(motivo);
   return detalle ? `Anulacion de venta ${numero}: ${detalle}` : `Anulacion de venta ${numero}`;
+}
+
+export async function anularVentaPorRobo(registroKey: string, motivo?: string): Promise<VentaAnuladaResultado> {
+  const match = /^(PROGRAMA|TIENDANUBE|MOVIMIENTO):(\d+)$/.exec(registroKey);
+  if (!match || Number(match[2]) <= 0) throw new Error("No se pudo identificar la venta.");
+  const db = await getDatabase();
+  const detalleId = match[1] === "PROGRAMA" ? Number(match[2]) : null;
+  const rows = await db.select<Array<{ movimientoId: number; inventarioId: number; stockResultante: number }>>(
+    detalleId !== null
+      ? `SELECT m.id AS movimientoId, i.id AS inventarioId, i.stock_actual AS stockResultante
+         FROM venta_detalle vd JOIN ventas v ON v.id = vd.venta_id
+         JOIN movimientos_stock m ON m.operacion_id = v.numero AND m.inventario_id = vd.inventario_id
+         JOIN inventario i ON i.id = m.inventario_id
+         WHERE vd.id = $1 AND vd.anulada_en IS NULL AND v.estado = 'CONFIRMADA'
+           AND m.tipo_movimiento = 'SALIDA' AND m.concepto = 'VENTA' AND m.anulado_en IS NULL`
+      : `SELECT m.id AS movimientoId, i.id AS inventarioId, i.stock_actual AS stockResultante
+         FROM movimientos_stock m JOIN inventario i ON i.id = m.inventario_id
+         WHERE m.id = $1 AND m.tipo_movimiento = 'SALIDA' AND m.concepto = 'VENTA' AND m.anulado_en IS NULL
+           AND NOT EXISTS (SELECT 1 FROM ventas v WHERE v.numero = m.operacion_id)`,
+    [Number(match[2])],
+  );
+  if (rows.length !== 1) throw new Error("La venta no esta disponible o su movimiento requiere revision.");
+  const item = rows[0];
+  await db.execute(
+    `INSERT INTO anulaciones_robo (registro_key, detalle_id, movimiento_id, motivo) VALUES ($1, $2, $3, $4)`,
+    [registroKey, detalleId, item.movimientoId, `Anulacion por robo sin retorno de stock; reembolso manual. ${motivo?.trim() || "Robo durante entrega"}`],
+  );
+  notifyMonthlySalesUpdate();
+  return { registroKey, inventarioId: item.inventarioId, stockResultante: Number(item.stockResultante) };
 }
 
 export async function anularVentaRegistro(registroKey: string, motivo?: string): Promise<VentaAnuladaResultado> {

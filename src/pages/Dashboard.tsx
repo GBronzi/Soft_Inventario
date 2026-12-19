@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { Menu } from "@base-ui/react/menu";
 import { ArrowDownToLine, ArrowRightLeft, Boxes, Calculator, ClipboardList, History, PackagePlus, PackageSearch, ReceiptText, RotateCcw, ShoppingCart, TriangleAlert, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -78,6 +79,7 @@ export function Dashboard() {
   const [showTodaySales, setShowTodaySales] = useState(false);
   const [showSalesRegistry, setShowSalesRegistry] = useState(false);
   const [showCancelSales, setShowCancelSales] = useState(false);
+  const [cancelPorRobo, setCancelPorRobo] = useState(false);
   const [showBilling, setShowBilling] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const todayDateParam = getTodayDateParam();
@@ -184,7 +186,17 @@ export function Dashboard() {
           <Button variant="ghost" className="liquid-action-button px-5" onPointerMove={updateLiquidGlassPointer} onClick={() => navigate(buildMovimientosRoute({ presetTipoMovimiento: "SALIDA" }))} type="button"><ArrowDownToLine className="mr-2 size-4" />Registrar salida</Button>
           <Button variant="ghost" className="liquid-action-button px-5" onPointerMove={updateLiquidGlassPointer} onClick={() => setShowSalesRegistry((current) => !current)} type="button"><ReceiptText className="mr-2 size-4" />Registro de ventas</Button>
           <Button variant="ghost" className="liquid-action-button px-5" onPointerMove={updateLiquidGlassPointer} onClick={() => setShowBilling((current) => !current)} type="button"><Calculator className="mr-2 size-4" />Facturación</Button>
-          <Button variant="ghost" className="liquid-action-button px-5" onPointerMove={updateLiquidGlassPointer} onClick={() => setShowCancelSales((current) => !current)} type="button"><RotateCcw className="mr-2 size-4" />Anular venta</Button>
+          <Menu.Root>
+            <Menu.Trigger render={<Button variant="ghost" className="liquid-action-button px-5" onPointerMove={updateLiquidGlassPointer} type="button" />}><RotateCcw className="mr-2 size-4" />Anular</Menu.Trigger>
+            <Menu.Portal>
+              <Menu.Positioner sideOffset={8} align="start" className="z-50">
+                <Menu.Popup className="min-w-40 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                  <Menu.Item className="cursor-pointer rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-muted" onClick={() => { setCancelPorRobo(false); setShowCancelSales(true); }}>Venta</Menu.Item>
+                  <Menu.Item className="cursor-pointer rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-muted" onClick={() => { setCancelPorRobo(true); setShowCancelSales(true); }}>Robo</Menu.Item>
+                </Menu.Popup>
+              </Menu.Positioner>
+            </Menu.Portal>
+          </Menu.Root>
         </CardContent>
       </Card>
 
@@ -208,6 +220,8 @@ export function Dashboard() {
       />
 
       <AnularVentasPanel
+        key={cancelPorRobo ? "robo" : "normal"}
+        porRobo={cancelPorRobo}
         open={showCancelSales}
         onClose={() => setShowCancelSales(false)}
         onCancelled={() => setRefreshKey((key) => key + 1)}

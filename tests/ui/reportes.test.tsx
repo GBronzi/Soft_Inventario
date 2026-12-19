@@ -36,6 +36,21 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("Reportes de ventas", () => {
+  it("muestra Go Cuotas separado de Otros al final del reporte del mes", async () => {
+    mocks.getReporteVentasPorAnios.mockResolvedValueOnce([
+      { registroKey: "PROGRAMA:1", origen: "PROGRAMA", fecha: `${month}-10T12:00:00Z`, producto: "Perfume", cantidad: 2, subtotal: 200, medioPago: "GO_CUOTAS" },
+      { registroKey: "PROGRAMA:2", origen: "PROGRAMA", fecha: `${month}-11T12:00:00Z`, producto: "Perfume", cantidad: 1, subtotal: 50, medioPago: "OTRO" },
+      { registroKey: "PROGRAMA:3", origen: "PROGRAMA", fecha: `${previousMonth}-11T12:00:00Z`, producto: "Perfume", cantidad: 1, subtotal: 999, medioPago: "GO_CUOTAS" },
+    ]);
+    render(<Reportes />);
+    const payment = within(await screen.findByRole("region", { name: /Ventas por tipo de pago/ }));
+    const cuotas = within(payment.getByRole("row", { name: /Go Cuotas/ }));
+    expect(cuotas.getByText("2")).toBeTruthy();
+    expect(cuotas.getByText(/200,00/)).toBeTruthy();
+    expect(within(payment.getByRole("row", { name: /Otros/ })).getByText(/50,00/)).toBeTruthy();
+    expect(payment.getByText(/250,00/)).toBeTruthy();
+    expect(payment.queryByText(/999,00/)).toBeNull();
+  });
   it("reconcilia total, orígenes y líneas sin contar dos veces Decant", async () => {
     render(<Reportes />);
     await waitFor(() => expect(mocks.getReporteVentasPorAnios).toHaveBeenCalledWith(year - 4, year));

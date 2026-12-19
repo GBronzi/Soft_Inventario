@@ -31,6 +31,8 @@ describe("reportes de ventas", () => {
     expect(sql).toContain("DATE(v.creada_en, 'localtime')");
     expect(sql).toContain("m.fecha_movimiento");
     expect(sql).toContain("WHEN COALESCE(m.importe_total, 0) > 0 THEN m.importe_total");
+    expect(sql).toContain("v.medio_pago AS medioPago");
+    expect(sql).toContain("THEN 'TIENDANUBE' ELSE 'MOVIMIENTO' END AS medioPago");
   });
 
   it("rechaza rangos de año inválidos sin consultar la base", async () => {

@@ -8,12 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { pushInventarioIdATiendanube } from "@/api/tiendanube";
-import { anularVentaRegistro, getVentasAnulablesMensual } from "@/database/ventas";
+import { anularVentaRegistro, anularVentaPorRobo, getVentasAnulablesMensual } from "@/database/ventas";
 import { formatDatabaseDate, formatDatabaseTime, localMonthKey } from "@/lib/datetime";
 import type { VentaAnulableItem } from "@/types";
 
 interface Props {
   open: boolean;
+  porRobo?: boolean;
   onClose: () => void;
   onCancelled?: () => void;
   formatCurrency: (value: number) => string;
@@ -23,7 +24,7 @@ function currentMonth() {
   return localMonthKey();
 }
 
-export function AnularVentasPanel({ open, onClose, onCancelled, formatCurrency }: Props) {
+export function AnularVentasPanel({ open, porRobo = false, onClose, onCancelled, formatCurrency }: Props) {
   const [month, setMonth] = useState(currentMonth);
   const [items, setItems] = useState<VentaAnulableItem[]>([]);
   const [motivos, setMotivos] = useState<Record<string, string>>({});
@@ -62,20 +63,24 @@ export function AnularVentasPanel({ open, onClose, onCancelled, formatCurrency }
   }), [items]);
 
   async function cancelItem(item: VentaAnulableItem) {
-    const confirmacion = window.confirm(`Anular venta de ${item.producto} (${item.cantidad} u.)?\n\nEsto devuelve el stock y registra la anulacion en movimientos.`);
+    const confirmacion = window.confirm(`Anular venta de ${item.producto} (${item.cantidad} u.)?\n\n${porRobo ? "Se registra la perdida por robo SIN devolver ni descontar stock. Debes realizar el reembolso al cliente por separado." : "Esto devuelve el stock y registra la anulacion en movimientos."}`);
     if (!confirmacion) return;
     setCancellingKey(item.registroKey);
     setStatus(null);
     try {
-      const result = await anularVentaRegistro(item.registroKey, motivos[item.registroKey]);
-      try {
+      const result = porRobo
+        ? await anularVentaPorRobo(item.registroKey, motivos[item.registroKey])
+        : await anularVentaRegistro(item.registroKey, motivos[item.registroKey]);
+      let message = "Venta anulada por robo. Perdida registrada; stock sin cambios. Reembolso pendiente de realizar manualmente.";
+      if (!porRobo) try {
         await pushInventarioIdATiendanube(result.inventarioId);
-        setStatus(`Venta anulada. Stock local: ${result.stockResultante} u. Tiendanube actualizado.`);
+        message = `Venta anulada. Stock local: ${result.stockResultante} u. Tiendanube actualizado.`;
       } catch (syncError) {
-        const message = syncError instanceof Error ? syncError.message : String(syncError);
-        setStatus(`Venta anulada. Stock local: ${result.stockResultante} u. Aviso: no se pudo subir el stock a Tiendanube (${message}).`);
+        const detail = syncError instanceof Error ? syncError.message : String(syncError);
+        message = `Venta anulada. Stock local: ${result.stockResultante} u. Aviso: no se pudo subir el stock a Tiendanube (${detail}).`;
       }
       await load();
+      setStatus(message);
       onCancelled?.();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error));
@@ -92,9 +97,9 @@ export function AnularVentasPanel({ open, onClose, onCancelled, formatCurrency }
         <div>
           <CardTitle className="flex items-center gap-2 text-base">
             <span className="flex size-8 items-center justify-center rounded-lg bg-rose-500/10 text-rose-700"><RotateCcw className="size-4" /></span>
-            Anular ventas
+            {porRobo ? "Anular por robo" : "Anular ventas"}
           </CardTitle>
-          <CardDescription>Lista solo ventas confirmadas; al anular devuelve stock y registra la devolucion en Kardex.</CardDescription>
+          <CardDescription>{porRobo ? "Anulacion local y perdida al costo. Sin retorno de unidades. Reembolso y cancelacion de la orden en Tiendanube se gestionan por separado." : "Lista solo ventas confirmadas; al anular devuelve stock y registra la devolucion en Kardex."}</CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Input type="month" value={month} onChange={(event) => setMonth(event.target.value || currentMonth())} className="h-10 w-40" />
@@ -139,7 +144,7 @@ export function AnularVentasPanel({ open, onClose, onCancelled, formatCurrency }
                   <TableCell className="text-right font-bold">{item.stockActual} u.</TableCell>
                   <TableCell className="text-right font-black">{formatCurrency(item.subtotal)}</TableCell>
                   <TableCell><Textarea value={motivos[item.registroKey] ?? ""} onChange={(event) => setMotivos((current) => ({ ...current, [item.registroKey]: event.target.value }))} placeholder="Ej: cliente devolvio, error de carga, venta cancelada" className="min-h-16 resize-none" /></TableCell>
-                  <TableCell className="text-right"><Button type="button" variant="destructive" size="sm" onClick={() => void cancelItem(item)} disabled={cancellingKey === item.registroKey}>{cancellingKey === item.registroKey ? "Anulando" : "Anular"}</Button></TableCell>
+                  <TableCell className="text-right"><Button type="button" variant="destructive" size="sm" onClick={() => void cancelItem(item)} disabled={cancellingKey !== null}>{cancellingKey === item.registroKey ? "Anulando" : porRobo ? "Anular por robo" : "Anular"}</Button></TableCell>
                 </TableRow>
               ))}
             </TableBody>

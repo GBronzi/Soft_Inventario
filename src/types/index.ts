@@ -91,7 +91,7 @@ export interface CatalogoItem {
 }
 
 
-export type MedioPago = "EFECTIVO" | "TRANSFERENCIA" | "TARJETA" | "OTRO";
+export type MedioPago = "EFECTIVO" | "TRANSFERENCIA" | "TARJETA" | "OTRO" | "GO_CUOTAS";
 
 export interface VentaItemDraft {
   inventarioId: number;
@@ -135,6 +135,7 @@ export interface ResumenVentasDia {
   efectivo: number;
   transferencia: number;
   tarjeta: number;
+  goCuotas: number;
   otro: number;
   tiendanube: number;
   movimientos: number;

@@ -163,9 +163,20 @@ describe("Dashboard UI", () => {
   it("abre el panel para anular ventas desde acciones rapidas", async () => {
     renderDashboard();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Anular venta" }));
+    const trigger = await screen.findByRole("button", { name: "Anular" });
+    expect(trigger.className).toContain("liquid-action-button");
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Venta" }));
 
     expect(await screen.findByText("Anular ventas")).toBeTruthy();
+  });
+
+  it("abre la anulacion por robo desde la misma lista", async () => {
+    renderDashboard();
+    fireEvent.click(await screen.findByRole("button", { name: "Anular" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Robo" }));
+    expect(await screen.findByText("Anular por robo")).toBeTruthy();
+    expect(screen.getByText(/Sin retorno de unidades/)).toBeTruthy();
   });
 
   it("navega desde alertas de stock al historial filtrado de la variante", async () => {

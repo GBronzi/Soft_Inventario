@@ -35,13 +35,20 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: "Inventario App ${{ github.ref_name }}"
           releaseBody: |
-            ## Gastos
-            - Exportar CSV abre el selector para guardar el archivo y confirma el resultado.
-            - Los registros de gastos y sus respaldos se conservan sin cambios.
+            ## Anulaciones
+            - Acciones rapidas agrupa Venta y Robo en el boton Anular, con estilo Liquid Glass.
+            - Anular por robo excluye la venta y registra la perdida al costo, sin devolver unidades ni descontar stock otra vez.
+            - La operacion se guarda de forma atomica y los avisos repetidos de esa venta de Tiendanube no vuelven a descontar unidades.
+            - El reembolso al cliente y la cancelacion de la orden en Tiendanube se realizan manualmente.
 
-            ## Catalogo
-            - El buscador prioriza el nombre o SKU exacto sobre coincidencias parciales de marca.
-            - No se modifica el stock ni la sincronizacion con Tiendanube.
+            ## Go Cuotas y reportes
+            - Go Cuotas disponible desde Otro en Nueva venta.
+            - Subtotal propio de Go Cuotas, separado de Otros, en el resumen diario, registro mensual y exportacion.
+            - Nueva tabla al final de Reportes: ventas por tipo de pago con unidades, importes y total del mes seleccionado.
+            - Las ventas importadas de Tiendanube se identifican como Tiendanube, sin atribuir un medio de cobro no registrado.
+
+            ## Lectura de actualizaciones
+            - Fondo solido y mayor contraste en las notas de actualizacion para los temas claro, noche y gris.
           releaseDraft: false
           prerelease: false
           uploadUpdaterJson: true

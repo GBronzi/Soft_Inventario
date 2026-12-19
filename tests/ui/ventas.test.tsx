@@ -24,6 +24,15 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Nueva venta", () => {
+  it("permite seleccionar Go Cuotas dentro de Otro y guarda el medio especifico", async () => {
+    render(<Ventas />);
+    fireEvent.click(screen.getByRole("button", { name: "Otro" }));
+    fireEvent.change(screen.getByLabelText("Otros medios de pago"), { target: { value: "GO_CUOTAS" } });
+    fireEvent.change(screen.getByPlaceholderText(/Buscar perfume/), { target: { value: "PER-1" } });
+    fireEvent.click(await screen.findByText("Perfume Uno"));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar venta" }));
+    await waitFor(() => expect(mockRegistrarVenta).toHaveBeenCalledWith(expect.objectContaining({ medioPago: "GO_CUOTAS" })));
+  });
   it("busca, agrega, cambia cantidad y confirma la venta", async () => {
     render(<Ventas />);
 

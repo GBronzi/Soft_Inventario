@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getDatabase } from "@/database/db";
-import { anularVentaRegistro, getRegistroVentasMensual, getResumenVentasDia, getVentasAnulablesMensual, guardarComentarioRegistroVenta, registrarVenta } from "@/database/ventas";
+import { anularVentaPorRobo, anularVentaRegistro, getRegistroVentasMensual, getResumenVentasDia, getVentasAnulablesMensual, guardarComentarioRegistroVenta, registrarVenta } from "@/database/ventas";
 
 vi.mock("@/database/db", () => ({ getDatabase: vi.fn() }));
 vi.mock("@/database/queries", async (importOriginal) => ({
@@ -20,6 +20,30 @@ beforeEach(() => {
 });
 
 describe("ventas múltiples", () => {
+  it("registra Go Cuotas sin perder su identidad como medio de pago", async () => {
+    mockDb.select.mockResolvedValueOnce([{ stockActual: 5, costoUnitario: 40 }]);
+    const result = await registrarVenta({ medioPago: "GO_CUOTAS", items: [{ inventarioId: 7, cantidad: 1, precioUnitario: 100 }] });
+    expect(result.medioPago).toBe("GO_CUOTAS");
+    expect(mockDb.execute).toHaveBeenCalledWith(expect.stringContaining("INSERT INTO ventas"), [expect.any(String), "GO_CUOTAS", 100, null]);
+  });
+
+  it("anula por robo con una escritura atomica sin actualizar inventario", async () => {
+    mockDb.select.mockResolvedValueOnce([{ movimientoId: 8, inventarioId: 7, stockResultante: 3 }]);
+    await anularVentaPorRobo("PROGRAMA:1", "Robo al cadete");
+    expect(mockDb.execute).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("INSERT INTO anulaciones_robo"), ["PROGRAMA:1", 1, 8, expect.stringContaining("Robo al cadete")]);
+  });
+
+  it("separa Go Cuotas de Otros y reconcilia el total diario", async () => {
+    mockDb.select.mockResolvedValueOnce([
+      { ventaId: 1, numero: "V-1", cantidad: 2, subtotal: 200, medioPago: "GO_CUOTAS", origen: "PROGRAMA" },
+      { ventaId: 2, numero: "V-2", cantidad: 1, subtotal: 50, medioPago: "OTRO", origen: "PROGRAMA" },
+    ]);
+    const summary = await getResumenVentasDia();
+    expect(summary.total).toBe(250);
+    expect(summary.goCuotas).toBe(200);
+    expect(summary.otro).toBe(50);
+    expect(summary.detalles[0].medioPago).toBe("GO_CUOTAS");
+  });
   it("registra cabecera, detalles, movimientos y stock sin transaccion manual", async () => {
     mockDb.select
       .mockResolvedValueOnce([{ stockActual: 5, costoUnitario: 40 }])

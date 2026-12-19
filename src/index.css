@@ -303,30 +303,36 @@ html.ui-scale-xl .app-page {
 }
 
 .update-notifier-panel {
-  color: hsl(var(--foreground));
-  border-color: hsl(var(--border));
-  background: hsl(var(--background));
+  color: var(--foreground);
+  border-color: var(--border);
+  background: var(--background);
+  backdrop-filter: none;
   box-shadow: 0 26px 70px hsl(222 38% 8% / 0.32);
 }
 
 .update-notifier-card {
-  color: hsl(var(--foreground));
-  border-color: hsl(var(--border));
-  background: hsl(var(--card));
+  color: var(--foreground);
+  border-color: var(--border);
+  background: var(--card);
+  backdrop-filter: none;
+}
+
+.update-notifier-panel .text-muted-foreground {
+  color: color-mix(in oklch, var(--foreground) 85%, var(--background) 15%);
 }
 
 .dark .update-notifier-panel,
 .grey .update-notifier-panel {
-  color: hsl(var(--foreground));
+  color: var(--foreground);
   border-color: hsl(0 0% 100% / 0.16);
-  background: hsl(var(--background));
+  background: var(--background);
 }
 
 .dark .update-notifier-card,
 .grey .update-notifier-card {
-  color: hsl(var(--foreground));
+  color: var(--foreground);
   border-color: hsl(0 0% 100% / 0.12);
-  background: hsl(var(--card));
+  background: var(--card);
 }
 
 .liquid-backup-card {

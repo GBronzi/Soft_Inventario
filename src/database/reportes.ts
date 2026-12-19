@@ -12,6 +12,7 @@ export interface ReporteVenta {
   variante: string | null;
   cantidad: number;
   subtotal: number;
+  medioPago: string;
 }
 
 export async function getReporteVentasPorAnios(desde: number, hasta: number): Promise<ReporteVenta[]> {
@@ -30,7 +31,8 @@ export async function getReporteVentasPorAnios(desde: number, hasta: number): Pr
         p.marca AS marca,
         COALESCE(NULLIF(i.capacidad_medida, ''), NULLIF(i.variante, '')) AS variante,
         vd.cantidad AS cantidad,
-        vd.subtotal AS subtotal
+        vd.subtotal AS subtotal,
+        v.medio_pago AS medioPago
       FROM venta_detalle vd
       INNER JOIN ventas v ON v.id = vd.venta_id
       INNER JOIN inventario i ON i.id = vd.inventario_id
@@ -64,7 +66,11 @@ export async function getReporteVentasPorAnios(desde: number, hasta: number): Pr
         CASE
           WHEN COALESCE(m.importe_total, 0) > 0 THEN m.importe_total
           ELSE ABS(m.cantidad) * COALESCE(NULLIF(m.precio_unitario, 0), i.precio_venta, 0)
-        END AS subtotal
+        END AS subtotal,
+        CASE WHEN LOWER(COALESCE(m.motivo, '')) LIKE '%tiendanube%'
+          OR LOWER(COALESCE(m.referencia, '')) LIKE 'tiendanube%'
+          OR LOWER(COALESCE(m.referencia, '')) LIKE 'tn-%'
+          THEN 'TIENDANUBE' ELSE 'MOVIMIENTO' END AS medioPago
       FROM movimientos_stock m
       INNER JOIN inventario i ON i.id = m.inventario_id
       INNER JOIN productos p ON p.id = i.producto_id

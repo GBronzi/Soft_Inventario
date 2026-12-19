@@ -7,6 +7,7 @@ import { getConfiguracionEmpresa, MONTHLY_SALES_UPDATED_EVENT } from "@/database
 import { getReporteVentasPorAnios, type ReporteVenta } from "@/database/reportes";
 import { TIENDANUBE_SYNCED_EVENT } from "@/hooks/useTiendanubeSync";
 import { localDateKey, localMonthKey, parseDatabaseDate } from "@/lib/datetime";
+import { getPaymentLabel } from "@/lib/pagos";
 
 type Totals = { importe: number; unidades: number };
 type Period = Totals & { label: string; key: string };
@@ -173,7 +174,12 @@ export function Reportes() {
     const origins: Record<ReporteVenta["origen"], Totals> = { PROGRAMA: { ...EMPTY }, TIENDANUBE: { ...EMPTY } };
     const categories = { yves: { ...EMPTY }, arabes: { ...EMPTY }, decant: { ...EMPTY } };
     const products = new Map<string, { name: string; brand: string | null; totals: Totals }>();
+    const payments = new Map<string, Period>();
     monthlySales.forEach(({ sale }) => {
+      const paymentKey = sale.medioPago || (sale.origen === "TIENDANUBE" ? "TIENDANUBE" : "MOVIMIENTO");
+      const payment = payments.get(paymentKey) ?? { key: paymentKey, label: getPaymentLabel(paymentKey), ...EMPTY };
+      addTotals(payment, sale);
+      payments.set(paymentKey, payment);
       addTotals(origins[sale.origen], sale);
       addTotals(categories[categoryOf(sale)], sale);
       const key = `${normalize(sale.marca)}\u0000${normalize(sale.producto)}`;
@@ -182,7 +188,7 @@ export function Reportes() {
       products.set(key, product);
     });
     const top = Array.from(products.values()).sort((a, b) => b.totals.unidades - a.totals.unidades || b.totals.importe - a.totals.importe).slice(0, 10);
-    return { selectedKey, monthTotals, priorTotals, daily, monthly, annual, origins, categories, top };
+    return { selectedKey, monthTotals, priorTotals, daily, monthly, annual, origins, categories, top, payments: Array.from(payments.values()) };
   }, [sales, selectedMonth, selectedYear]);
 
   const metricFormat = metric === "importe" ? money : (value: number) => value.toLocaleString("es-AR");
@@ -281,6 +287,11 @@ export function Reportes() {
               { key: "arabes", label: "Árabes / demás marcas", tone: "text-slate-700 dark:text-slate-300" },
               { key: "decant", label: "Decant", tone: "text-teal-700 dark:text-teal-400" },
             ] as const).map((category) => <TableRow key={category.key}><TableCell className={`font-semibold ${category.tone}`}>{category.label}</TableCell><TableCell className="text-right tabular-nums">{report.categories[category.key].unidades.toLocaleString("es-AR")}</TableCell><TableCell className="text-right tabular-nums">{money(report.categories[category.key].importe)}</TableCell></TableRow>)}<TableRow className="font-semibold"><TableCell>Total</TableCell><TableCell className="text-right tabular-nums">{report.monthTotals.unidades.toLocaleString("es-AR")}</TableCell><TableCell className="text-right tabular-nums">{money(report.monthTotals.importe)}</TableCell></TableRow></TableBody></Table></div>
+          </section>
+          <section aria-labelledby="payment-heading" className="min-w-0 border-t border-border pt-6">
+            <h2 id="payment-heading" className="text-base font-semibold text-foreground">Ventas por tipo de pago <span className="font-normal text-muted-foreground">· {MONTHS[selectedMonth - 1]} {selectedYear}</span></h2>
+            <div className="mt-3"><ReportTable rows={report.payments} money={money} firstColumn="Medio de pago" /></div>
+            <div className="mt-3 flex flex-wrap justify-between gap-3 border-t border-border pt-3 font-semibold tabular-nums"><span>Total general</span><span>{report.monthTotals.unidades} u. · {money(report.monthTotals.importe)}</span></div>
           </section>
         </>
       )}
